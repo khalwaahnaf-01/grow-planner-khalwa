@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e7ede2"><meta name="description" content="Grow Planner 2.0 — rencanakan hari, bangun kebiasaan, dan lihat perkembanganmu.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><title>Grow Planner 2.0</title>
+<style>
+:root{--bg:#f3f1e9;--paper:#fffefa;--sage:#e5ebdf;--green:#62785c;--ink:#344235;--muted:#7c8578;--line:#e8e9e1;--rose:#a98178}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:820px;margin:auto;padding:14px 14px 48px}.hero{background:linear-gradient(135deg,#e4ebdf,#f0eee5);border-radius:25px;padding:22px;margin-bottom:13px}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--green);font-weight:800}.hero h1{font:italic 34px Georgia,serif;margin:7px 0}.hero p{color:#667261;margin:0 0 14px}
+.card,.stat{background:var(--paper);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 3px 15px #56634a0b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat strong{display:block;font-size:26px;color:var(--green)}.stat span,.hint,.small{font-size:12px;color:var(--muted)}
+h2{font-size:16px;margin:0 0 11px}.head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+input,textarea,select,button{font:inherit}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:11px;padding:10px;background:#fffefa;color:var(--ink);outline-color:#91a58b}
+textarea{resize:vertical;min-height:75px}button{border:0;border-radius:11px;padding:10px 13px;background:var(--green);color:white;font-weight:650;cursor:pointer}button.alt{background:#edf1e9;color:var(--green)}button.warn{background:#f5eae6;color:#986c63}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.grow{flex:1}.form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.progress{height:9px;background:#e9ede5;border-radius:20px;overflow:hidden}.bar{height:100%;width:0;background:#829779;border-radius:20px;transition:width .2s}
+.item{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);flex:none}.item .name{font-weight:600}.item .done{text-decoration:line-through;color:#9aa095}.time{font-size:12px;color:var(--muted)}.del{padding:3px 7px;background:transparent;color:#a18b83}
+.quote{background:#e5ebdf;border-radius:18px;padding:17px;margin-bottom:12px}.quote blockquote{font:italic 21px/1.35 Georgia,serif;margin:8px 0 13px;color:#3e5140}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.weekday,.day{padding:7px 0;text-align:center;font-size:12px}.weekday{color:var(--muted);font-weight:700}.day{border-radius:9px;background:#f7f7f1;min-height:38px;color:var(--ink);position:relative}.day.selected{background:#dfe8d9;outline:2px solid #829779}.day.today{font-weight:800}.day.has:after{content:"";position:absolute;bottom:4px;left:calc(50% - 3px);width:6px;height:6px;background:#829779;border-radius:50%}.day.empty{background:transparent}
+canvas{width:100%;height:175px;display:block}.nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 13px}.nav button{flex:1;min-width:95px}.notice{background:#f5f1e8;border-radius:12px;padding:11px;font-size:12px;color:#6f7469}
+footer{text-align:center;color:var(--muted);font:italic 17px Georgia,serif;padding:12px}
+@media(max-width:430px){.hero{padding:19px}.hero h1{font-size:29px}.form{grid-template-columns:1fr}.day{min-height:34px;padding:5px 0}}
+</style></head><body><main>
+<section class="hero"><div class="eyebrow">YOUR PERSONAL SPACE · VERSION 2.0</div><h1>Grow at your own pace.</h1><p>Satu hari, satu langkah, satu perkembangan.</p>
+<div class="row"><div class="grow"><label class="small" for="date">Pilih tanggal</label><input id="date" type="date"></div><div><label class="small" for="month">Kalender</label><input id="month" type="month"></div></div></section>
+<div class="grid"><div class="stat"><strong id="taskStat">0/0</strong><span>Kegiatan selesai hari ini</span></div><div class="stat"><strong id="habitStat">0/0</strong><span>Kebiasaan selesai hari ini</span></div></div>
+<section class="card"><div class="head"><h2>Today's progress</h2><strong id="percent">0%</strong></div><div class="progress"><div class="bar" id="bar"></div></div><p class="hint" id="progressHint">Mulai dari satu langkah kecil.</p></section>
+<nav class="nav"><button class="alt" data-go="calendar">Kalender</button><button class="alt" data-go="schedule">Jadwal</button><button class="alt" data-go="habits">Kebiasaan</button><button class="alt" data-go="insights">Progres 30 hari</button></nav>
+<section class="card" id="calendar"><div class="head"><h2>01 · Monthly calendar</h2><div class="row"><button class="alt" id="prevMonth">‹</button><button class="alt" id="nextMonth">›</button></div></div><div class="head"><strong id="monthLabel"></strong><span class="hint">Titik = ada catatan</span></div><div class="calendar" id="calendarGrid"></div><p class="hint">Ketuk tanggal untuk melihat atau mengisi rencanamu.</p></section>
+<section class="card" id="schedule"><h2>02 · Daily planner</h2><div id="tasks"></div><div class="form"><input id="taskName" placeholder="Nama kegiatan"><input id="taskTime" placeholder="Waktu, mis. 08:00–09:00"></div><button id="addTask" style="width:100%;margin-top:8px">+ Tambah kegiatan</button></section>
+<section class="card" id="habits"><h2>03 · Habit tracker</h2><div class="head"><span class="hint">Kebiasaan baik dibangun perlahan.</span><strong id="habitPercent">0%</strong></div><div class="progress" style="margin:8px 0 10px"><div class="bar" id="habitBar"></div></div><div id="habitList"></div><div class="form"><input id="habitName" placeholder="Kebiasaan baru"><button id="addHabit">+ Tambah kebiasaan</button></div></section>
+<section class="quote"><div class="eyebrow">04 · DAILY MOTIVATION</div><blockquote id="quote"></blockquote><button class="alt" id="nextQuote">Motivasi lainnya ↗</button></section>
+<section class="card"><h2>05 · My personal goal</h2><textarea id="goal" placeholder="Apa yang ingin kamu capai?"></textarea><h2 style="margin-top:14px">Daily reflection</h2><textarea id="reflection" placeholder="Apa hal baik yang kamu lakukan hari ini?"></textarea><button class="alt" id="saveNotes" style="width:100%;margin-top:8px">Simpan catatan</button></section>
+<section class="card" id="insights"><h2>06 · Perkembangan 30 hari</h2><p class="hint">Persentase kegiatan yang selesai setiap hari.</p><canvas id="chart" width="700" height="220"></canvas><div class="head"><span class="hint">Rata-rata 30 hari</span><strong id="average">0%</strong></div><div id="history" style="margin-top:8px"></div></section>
+<section class="card"><h2>07 · Pengingat harian</h2><p class="hint">Atur waktu untuk mendapat notifikasi saat aplikasi terbuka. Izin notifikasi diperlukan.</p><div class="form"><input type="time" id="reminderTime" value="08:00"><button id="enableReminder">Aktifkan pengingat</button></div><p class="small" id="reminderStatus">Pengingat belum diaktifkan.</p><div class="notice">Catatan: browser Android dapat membatasi notifikasi terjadwal ketika aplikasi benar-benar tertutup. Untuk pengingat yang andal sepanjang hari diperlukan layanan push/penjadwalan tambahan.</div></section>
+<section class="card"><h2>08 · Backup & restore</h2><p class="hint">Ekspor backup secara berkala agar data tetap aman. Data planner tersimpan di browser/perangkat ini.</p><div class="row"><button class="alt grow" id="export">Unduh backup</button><button class="alt grow" id="importBtn">Pulihkan backup</button><input type="file" id="importFile" accept="application/json" hidden></div><button class="warn" id="clearDay" style="margin-top:10px">Hapus data tanggal ini</button></section>
+<footer>Little by little, day by day. 🌱</footer></main>
+<script>
+const $=id=>document.getElementById(id), today=()=>new Date().toLocaleDateString('en-CA');
+const quotes=["Tak perlu sempurna hari ini. Cukup ambil satu langkah yang berarti.","Langkah kecil yang konsisten dapat membawamu jauh.","Jangan bandingkan prosesmu dengan orang lain. Hargai waktumu sendiri.","Disiplin adalah cara kamu menjaga janji kepada masa depanmu.","Beristirahat juga bagian dari bertumbuh. Lanjutkan saat kamu siap.","Kamu tidak harus menyelesaikan semuanya hari ini. Mulailah dari yang terpenting."];
+let selected=today(), qIndex=new Date().getDate()%quotes.length, reminderTimer=null;
+let store={};try{store=JSON.parse(localStorage.getItem('grow-planner-v2')||'{}')}catch(e){}
+function fresh(){return {tasks:[{id:1,name:"Merapikan tempat tidur",time:"06:00–06:15",done:false},{id:2,name:"Belajar atau membaca",time:"08:00–09:00",done:false},{id:3,name:"Mengerjakan target utama",time:"10:00–12:00",done:false},{id:4,name:"Refleksi hari ini",time:"20:00–20:30",done:false}],habits:[{id:1,name:"Bangun tepat waktu",done:false},{id:2,name:"Membaca buku",done:false},{id:3,name:"Belajar hal baru",done:false},{id:4,name:"Bergerak atau olahraga ringan",done:false},{id:5,name:"Menjaga kerapian",done:false},{id:6,name:"Refleksi diri",done:false}],goal:"Menjadi pribadi yang lebih disiplin dan terus berkembang.",reflection:""}}
+function entry(day=selected){if(!store[day])store[day]=fresh();return store[day]}
+function save(){localStorage.setItem('grow-planner-v2',JSON.stringify(store))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ let d=entry(),tc=d.tasks.filter(t=>t.done).length,hc=d.habits.filter(h=>h.done).length,p=d.tasks.length?Math.round(tc/d.tasks.length*100):0,hp=d.habits.length?Math.round(hc/d.habits.length*100):0;
+ $('date').value=selected;$('month').value=selected.slice(0,7);$('taskStat').textContent=`${tc}/${d.tasks.length}`;$('habitStat').textContent=`${hc}/${d.habits.length}`;$('percent').textContent=p+'%';$('bar').style.width=p+'%';$('progressHint').textContent=p===100?'Hebat, semua kegiatan selesai!':p>=50?'Kamu sudah melewati setengah perjalanan. Teruskan!':'Setiap centang adalah kemajuan.';
+ $('tasks').innerHTML=d.tasks.map(t=>`<div class="item"><input type="checkbox" data-task="${t.id}" ${t.done?'checked':''}><div class="grow"><div class="name ${t.done?'done':''}">${esc(t.name)}</div><div class="time">${esc(t.time||'Waktu belum ditentukan')}</div></div><button class="del" data-del-task="${t.id}">×</button></div>`).join('')||'<p class="hint">Belum ada kegiatan.</p>';
+ $('habitList').innerHTML=d.habits.map(h=>`<div class="item"><input type="checkbox" data-habit="${h.id}" ${h.done?'checked':''}><span class="grow">${esc(h.name)}</span><button class="del" data-del-habit="${h.id}">×</button></div>`).join('')||'<p class="hint">Belum ada kebiasaan.</p>';
+ $('habitPercent').textContent=hp+'%';$('habitBar').style.width=hp+'%';$('goal').value=d.goal||'';$('reflection').value=d.reflection||'';$('quote').textContent=quotes[qIndex];
+ drawCalendar();drawChart();
+}
+function drawCalendar(){
+ let [y,m]=($('month').value||selected.slice(0,7)).split('-').map(Number),first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate();
+ $('monthLabel').textContent=new Date(y,m-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ let names=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];$('calendarGrid').innerHTML=names.map(n=>`<div class="weekday">${n}</div>`).join('');
+ for(let i=0;i<first;i++)$('calendarGrid').insertAdjacentHTML('beforeend','<div class="day empty"></div>');
+ for(let n=1;n<=days;n++){let key=`${y}-${String(m).padStart(2,'0')}-${String(n).padStart(2,'0')}`,has=!!store[key],cls='day'+(key===selected?' selected':'')+(key===today()?' today':'')+(has?' has':'');$('calendarGrid').insertAdjacentHTML('beforeend',`<button class="${cls}" data-day="${key}">${n}</button>`)}
+}
+function drawChart(){
+ let dates=[];let end=new Date(selected+'T12:00:00');for(let i=29;i>=0;i--){let d=new Date(end);d.setDate(end.getDate()-i);dates.push(d.toLocaleDateString('en-CA'))}
+ let vals=dates.map(k=>{let d=store[k];return d&&d.tasks?.length?d.tasks.filter(t=>t.done).length/d.tasks.length*100:0});
+ let c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#e7e9e1';ctx.lineWidth=1;
+ for(let j=0;j<=4;j++){let y=15+j*(h-40)/4;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-8,y);ctx.stroke();ctx.fillStyle='#7c8578';ctx.font='12px sans-serif';ctx.fillText(String(100-j*25),3,y+4)}
+ let gap=(w-55)/29;ctx.strokeStyle='#829779';ctx.lineWidth=3;ctx.beginPath();vals.forEach((v,i)=>{let x=35+i*gap,y=15+(100-v)*(h-40)/100;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ ctx.fillStyle='#62785c';vals.forEach((v,i)=>{let x=35+i*gap,y=15+(100-v)*(h-40)/100;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill()});
+ let active=vals.filter((v,i)=>store[dates[i]]?.tasks?.length);$('average').textContent=(active.length?Math.round(active.reduce((a,b)=>a+b,0)/active.length):0)+'%';
+ let recent=dates.slice(-7).reverse();$('history').innerHTML=recent.filter(k=>store[k]).map(k=>{let d=store[k],n=d.tasks?.length||0,c=d.tasks?.filter(t=>t.done).length||0;return `<div class="item"><div class="grow"><strong>${k}</strong><div class="time">${c}/${n} kegiatan selesai</div></div><strong>${n?Math.round(c/n*100):0}%</strong></div>`}).join('')||'<p class="hint">Riwayat akan muncul setelah kamu mulai mengisi planner.</p>';
+}
+$('date').value=selected;$('date').onchange=e=>{selected=e.target.value||today();render()};
+$('month').value=selected.slice(0,7);$('month').onchange=drawCalendar;
+$('prevMonth').onclick=()=>shiftMonth(-1);$('nextMonth').onclick=()=>shiftMonth(1);
+function shiftMonth(n){let [y,m]=$('month').value.split('-').map(Number),d=new Date(y,m-1+n,1);$('month').value=d.toLocaleDateString('en-CA').slice(0,7);drawCalendar()}
+$('calendarGrid').onclick=e=>{let k=e.target.dataset.day;if(k){selected=k;$('date').value=k;render()}};
+$('addTask').onclick=()=>{let name=$('taskName').value.trim();if(!name)return;entry().tasks.push({id:Date.now(),name,time:$('taskTime').value.trim(),done:false});$('taskName').value='';$('taskTime').value='';save();render()};
+$('addHabit').onclick=()=>{let name=$('habitName').value.trim();if(!name)return;entry().habits.push({id:Date.now(),name,done:false});$('habitName').value='';save();render()};
+$('tasks').onchange=e=>{if(e.target.dataset.task){let t=entry().tasks.find(x=>x.id==e.target.dataset.task);if(t)t.done=e.target.checked;save();render()}};
+$('habitList').onchange=e=>{if(e.target.dataset.habit){let h=entry().habits.find(x=>x.id==e.target.dataset.habit);if(h)h.done=e.target.checked;save();render()}};
+$('tasks').onclick=e=>{let id=e.target.dataset.delTask;if(id){entry().tasks=entry().tasks.filter(x=>x.id!=id);save();render()}};
+$('habitList').onclick=e=>{let id=e.target.dataset.delHabit;if(id){entry().habits=entry().habits.filter(x=>x.id!=id);save();render()}};
+$('saveNotes').onclick=()=>{entry().goal=$('goal').value;entry().reflection=$('reflection').value;save();alert('Catatan tersimpan di perangkat ini.')};
+$('goal').onchange=e=>{entry().goal=e.target.value;save()};$('reflection').onchange=e=>{entry().reflection=e.target.value;save()};
+$('nextQuote').onclick=()=>{qIndex=(qIndex+1)%quotes.length;$('quote').textContent=quotes[qIndex]};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>$(b.dataset.go).scrollIntoView({behavior:'smooth'}));
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(store,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='grow-planner-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let obj=JSON.parse(await f.text());if(!obj||typeof obj!=='object')throw 0;store=obj;save();render();alert('Backup berhasil dipulihkan.')}catch(err){alert('File backup tidak valid.')}};
+$('clearDay').onclick=()=>{if(confirm('Hapus semua data pada tanggal '+selected+'?')){delete store[selected];save();render()}};
+$('enableReminder').onclick=async()=>{if(!('Notification'in window)){alert('Browser ini tidak mendukung notifikasi.');return}let permission=Notification.permission;if(permission!=='granted')permission=await Notification.requestPermission();if(permission!=='granted'){$('reminderStatus').textContent='Izin notifikasi belum diberikan.';return}localStorage.setItem('grow-reminder-time',$('reminderTime').value);$('reminderStatus').textContent='Pengingat disetel pukul '+$('reminderTime').value+'. Biarkan aplikasi terbuka agar pengingat berjalan.';startReminder()};
+function startReminder(){if(reminderTimer)clearInterval(reminderTimer);let time=localStorage.getItem('grow-reminder-time');if(!time)return;$('reminderTime').value=time;let last='';reminderTimer=setInterval(()=>{let now=new Date(),hm=now.toTimeString().slice(0,5),key=today()+hm;if(hm===time&&last!==key){last=key;new Notification('Waktunya bertumbuh 🌱',{body:'Buka Grow Planner dan lihat satu langkah kecil yang ingin kamu lakukan hari ini.'})}},15000)}
+startReminder();$('reminderTime').value=localStorage.getItem('grow-reminder-time')||'08:00';if(localStorage.getItem('grow-reminder-time'))$('reminderStatus').textContent='Pengingat tersimpan: '+localStorage.getItem('grow-reminder-time');
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script></body></html>
